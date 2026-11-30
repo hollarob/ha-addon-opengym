@@ -3,6 +3,8 @@ set -eu
 opt() { jq -r "(.$1 // \"\") | tostring" /data/options.json; }
 flag() { [ "$(opt "$1")" = true ] && echo 1 || echo 0; }
 log() { echo "[opengym] $*"; }
+# Line-by-line prefix for child output (busybox sed has no -u, and buffering hides logs).
+prefix() { while IFS= read -r line; do echo "$1 $line"; done; }
 
 mkdir -p /data/opengym /data/tailscale /run/tailscale
 TS="tailscale --socket=/run/tailscale/tailscaled.sock"
@@ -13,11 +15,11 @@ trap 'kill $pids 2>/dev/null; exit 0' TERM INT
 HOSTNAME_TS="$(opt tailscale_hostname)"
 AUTHKEY="$(opt tailscale_auth_key)"
 tailscaled --tun=userspace-networking --statedir=/data/tailscale \
-  --socket=/run/tailscale/tailscaled.sock 2>&1 | sed -u 's/^/[tailscaled] /' &
+  --socket=/run/tailscale/tailscaled.sock 2>&1 | prefix '[tailscaled]' &
 pids="$pids $!"
 sleep 2
 ( $TS up --hostname="$HOSTNAME_TS" --accept-dns=false ${AUTHKEY:+--auth-key="$AUTHKEY"} 2>&1 \
-    | sed -u 's/^/[tailscale] /' ) &
+    | prefix '[tailscale]' ) &
 
 ts_state() { $TS status --json 2>/dev/null | jq -r '.BackendState // ""'; }
 ts_name() { $TS status --json 2>/dev/null | jq -r '.Self.DNSName // ""' | sed 's/\.$//'; }
@@ -47,10 +49,10 @@ if [ "$state" = Running ] && [ -n "$(ts_name)" ]; then
       echo "$out" | sed 's/^/[funnel] /'
       log "Funnel could not start. Allow it for this machine in the Tailscale admin console" \
           "(HTTPS certificates on, 'funnel' node attribute in the access policy). Using tailnet-only Serve."
-      $TS serve --bg http://127.0.0.1:8088 2>&1 | sed -u 's/^/[serve] /' || true
+      $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
     fi
   else
-    $TS serve --bg http://127.0.0.1:8088 2>&1 | sed -u 's/^/[serve] /' || true
+    $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
     log "Funnel off: $TS_ORIGIN works inside your tailnet only."
   fi
 else
