@@ -1,0 +1,28 @@
+configuration:
+  tailscale_auth_key:
+    name: Tailscale auth key
+    description: Optional. A Tailscale auth key so the add-on joins your tailnet by itself. Leave empty to log in with the link the add-on prints in its log.
+  tailscale_hostname:
+    name: Tailscale machine name
+    description: The add-on's name in your tailnet. openGym's address becomes https://<name>.<tailnet>.ts.net. Passkeys are bound to it, so pick it once.
+  funnel:
+    name: Tailscale Funnel
+    description: Publish openGym (and only openGym) on the internet at its tailnet address. Needed for Claude, ChatGPT and the phone app away from home. Off keeps it inside your tailnet.
+  mcp:
+    name: MCP server
+    description: Serve openGym's MCP tools at <address>/mcp for AI assistants, with scoped tokens or the built-in OAuth sign-in.
+  password_login:
+    name: Password sign-in
+    description: Offer name-and-password sign-in. Needed in the Home Assistant sidebar, where passkeys cannot work.
+  allow_signup_from_internet:
+    name: Allow new profiles from the internet
+    description: Off (recommended) means profiles can only be created in the Home Assistant sidebar, never through the public address.
+  session_days:
+    name: Session length (days)
+    description: How long a sign-in or a paired phone stays signed in.
+  monthly_backups_keep:
+    name: Monthly fallback backups to keep
+    description: Once a month a copy of openGym's data goes to /share/opengym/backups. This many are kept; 0 turns it off. Home Assistant backups include openGym anyway.
+  default_lang:
+    name: Default language
+    description: Optional, e.g. de or en.

@@ -1,0 +1,21 @@
+name: Build
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Front proxy tests
+        run: node .github/front.test.js
+      - name: Shell syntax
+        run: sh -n opengym/rootfs/opt/addon/run.sh && sh -n opengym/rootfs/opt/addon/backup.sh
+      # The Dockerfile asserts on upstream's nginx template and runs `nginx -t`, so an openGym
+      # release this wrapper no longer fits fails here instead of on someone's Home Assistant.
+      - name: Build, start, answer
+        run: sh .github/smoke.sh
