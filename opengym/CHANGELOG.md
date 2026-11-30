@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.5.2
+
+- A Home Assistant notification shows openGym's address, the MCP address, and the Tailscale steps still to do.
+- Funnel is retried every five minutes until the tailnet allows it, no restart needed.
+
 ## 1.4.5.1
 
 - Quieter log: no nginx access lines.

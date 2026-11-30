@@ -14,6 +14,10 @@ internet. It does not use or change the Tailscale add-on you may already have.
 
 ## First start
 
+The add-on keeps a Home Assistant **notification** up to date with what is left to do: the
+Tailscale login link, the Funnel permission, and finally openGym's address and MCP address.
+The steps below are the same, in full.
+
 1. In the Tailscale admin console, once per tailnet:
    - **DNS** page: turn on **MagicDNS** and **HTTPS Certificates**.
    - **Access controls**: allow Funnel, for example

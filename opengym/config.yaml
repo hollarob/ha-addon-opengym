@@ -1,6 +1,6 @@
 name: openGym
 # openGym's own version, plus a fourth number for packaging-only changes (1.4.5.1).
-version: "1.4.5.1"
+version: "1.4.5.2"
 slug: opengym
 description: Self-hosted gym & body-weight tracker with MCP, in the sidebar and on its own Tailscale Funnel address (unofficial)
 url: https://github.com/hollarob/ha-addon-opengym
@@ -15,6 +15,8 @@ ingress_stream: true
 panel_icon: mdi:dumbbell
 panel_title: openGym
 panel_admin: false
+# Posts the address and the Tailscale steps as a Home Assistant notification.
+homeassistant_api: true
 watchdog: http://[HOST]:[PORT:8099]/api/health
 # Stopped for the few seconds a backup takes, so openGym's JSON files are copied consistently.
 backup: cold

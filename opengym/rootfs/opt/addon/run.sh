@@ -36,27 +36,79 @@ while [ $i -lt 60 ]; do
   i=$((i + 1)); sleep 1
 done
 
+# ---------- Home Assistant notification: the address and what to do in Tailscale -------------
+# One notification (same id), replaced as the state changes. Needs homeassistant_api in config.
+notify() {
+  [ -n "${SUPERVISOR_TOKEN:-}" ] || return 0
+  jq -n --arg t "$1" --arg m "$2" '{notification_id: "opengym_addon", title: $t, message: $m}' \
+    | curl -fsS -m 10 -X POST -H "Authorization: Bearer $SUPERVISOR_TOKEN" \
+        -H "Content-Type: application/json" -d @- \
+        http://supervisor/core/api/services/persistent_notification/create >/dev/null 2>&1 \
+    || log "could not post the Home Assistant notification"
+}
+notify_login() {
+  notify "openGym: connect it to Tailscale" "openGym runs, and you can use it from the sidebar. For its own public address (phone app, passkeys, Claude via MCP), this add-on joins your Tailscale network as the machine **$HOSTNAME_TS**:
+
+1. Open **[this login link]($1)** and approve the machine.
+2. The add-on restarts by itself within a minute and then tells you its address here.
+
+Prefer not to click? Put a Tailscale auth key into the add-on's configuration instead."
+}
+notify_funnel_setup() {
+  notify "openGym: allow Tailscale Funnel" "openGym is in your tailnet at **$TS_ORIGIN**, but Tailscale does not let it onto the internet yet. In the [Tailscale admin console](https://login.tailscale.com/admin):
+
+1. **DNS** page: turn on **MagicDNS** and **HTTPS Certificates**.
+2. **Access controls**: allow Funnel (the policy editor's Funnel toggle, or add \`\"nodeAttrs\": [{\"target\": [\"autogroup:member\"], \"attr\": [\"funnel\"]}]\`).
+3. **Machines** → **$HOSTNAME_TS** → ⋯ → **Disable key expiry**, so it never drops off.
+
+The add-on checks again every few minutes and updates this notification when Funnel is on."
+}
+notify_online() {
+  notify "openGym is online" "**Address:** $TS_ORIGIN (open it in a browser or the openGym phone app; add a passkey there under Settings → Account)
+**MCP for AI assistants:** $TS_ORIGIN/mcp
+
+- **Claude** (web, desktop, mobile): Settings → Connectors → Add custom connector, paste the MCP address, leave OAuth empty, Connect, approve in openGym.
+- **Claude Code and others:** openGym → Settings → Integrations → API tokens, then \`claude mcp add --transport http opengym $TS_ORIGIN/mcp --header \"Authorization: Bearer ogt_…\"\`
+
+Tip: in the [Tailscale admin console](https://login.tailscale.com/admin/machines), disable key expiry for **$HOSTNAME_TS**. New profiles can only be created in the Home Assistant sidebar."
+}
+notify_tailnet_only() {
+  notify "openGym is in your tailnet" "**Address:** $TS_ORIGIN (only on devices with Tailscale; Funnel is off in the add-on's configuration).
+**MCP:** $TS_ORIGIN/mcp (Claude Code and other clients on your tailnet; Claude's web connector needs Funnel)."
+}
+
+# Funnel publishes openGym on the internet; without the tailnet's permission it falls back to
+# tailnet-only Serve, and try_funnel is retried every few minutes until it is allowed.
+FUNNEL_OK=0
+try_funnel() {
+  if out="$(timeout 20 $TS funnel --bg http://127.0.0.1:8088 2>&1)"; then
+    echo "$out" | prefix '[funnel]'
+    FUNNEL_OK=1; log "Funnel on: $TS_ORIGIN is reachable from the internet."; notify_online
+  else
+    echo "$out" | prefix '[funnel]'
+    $TS serve --bg http://127.0.0.1:8088 >/dev/null 2>&1 || true
+    return 1
+  fi
+}
+
 TS_ORIGIN=
 if [ "$state" = Running ] && [ -n "$(ts_name)" ]; then
   TS_ORIGIN="https://$(ts_name)"
   echo "$TS_ORIGIN" > /data/origin
   $TS serve reset >/dev/null 2>&1 || true
   if [ "$(opt funnel)" = true ]; then
-    if out="$(timeout 30 $TS funnel --bg http://127.0.0.1:8088 2>&1)"; then
-      echo "$out" | sed 's/^/[funnel] /'
-      log "Funnel on: $TS_ORIGIN is reachable from the internet."
-    else
-      echo "$out" | sed 's/^/[funnel] /'
-      log "Funnel could not start. Allow it for this machine in the Tailscale admin console" \
-          "(HTTPS certificates on, 'funnel' node attribute in the access policy). Using tailnet-only Serve."
-      $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
+    if ! try_funnel; then
+      log "Funnel is not allowed for this machine yet. See the Home Assistant notification for the Tailscale steps."
+      notify_funnel_setup
     fi
   else
     $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
     log "Funnel off: $TS_ORIGIN works inside your tailnet only."
+    notify_tailnet_only
   fi
 else
   log "Tailscale is not connected yet (state: ${state:-unknown}). The sidebar works; the Funnel address does not."
+  [ -z "${url:-}" ] || notify_login "$url"
 fi
 
 # ---------- openGym's settings ------------------------------------------------------------------
@@ -94,6 +146,10 @@ while :; do
   # Tailscale came up after openGym started on a fallback origin: restart onto the real one.
   if [ -z "$TS_ORIGIN" ] && [ $((n % 12)) -eq 6 ] && [ "$(ts_state)" = Running ]; then
     log "Tailscale is connected now; restarting to use its address."; break
+  fi
+  # Funnel was not allowed at start: try again every five minutes.
+  if [ -n "$TS_ORIGIN" ] && [ "$(opt funnel)" = true ] && [ "$FUNNEL_OK" = 0 ] && [ $((n % 60)) -eq 30 ]; then
+    try_funnel >/dev/null 2>&1 || true
   fi
   n=$((n + 1))
   sleep 5 & wait $!
