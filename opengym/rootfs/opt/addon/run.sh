@@ -31,7 +31,7 @@ while [ $i -lt 60 ]; do
   [ "$state" = Running ] && break
   if [ "$state" = NeedsLogin ] && [ $((i % 15)) -eq 0 ]; then
     url="$($TS status --json 2>/dev/null | jq -r '.AuthURL // ""')"
-    [ -n "$url" ] && log "Tailscale needs a login. Open this link, then restart the add-on: $url"
+    [ -n "$url" ] && log "Tailscale needs a login. Open this link to add this add-on to your tailnet (it restarts by itself once connected): $url"
   fi
   i=$((i + 1)); sleep 1
 done

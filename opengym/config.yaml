@@ -1,6 +1,6 @@
 name: openGym
 # openGym's own version, plus a fourth number for packaging-only changes (1.4.5.1).
-version: "1.4.5"
+version: "1.4.5.1"
 slug: opengym
 description: Self-hosted gym & body-weight tracker with MCP, in the sidebar and on its own Tailscale Funnel address (unofficial)
 url: https://github.com/hollarob/ha-addon-opengym

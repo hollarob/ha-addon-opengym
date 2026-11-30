@@ -23,7 +23,7 @@ FROM ghcr.io/duartesantos8/opengym-api:${OPENGYM_VERSION}
 ARG BUILD_VERSION=dev
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="addon" io.hass.arch="aarch64|amd64"
 RUN apk add --no-cache nginx jq tailscale tar \
- && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
+ && ln -sf /dev/null /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
 COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
 # The MCP server imports ../frontend and ../api by relative path, so keep its /app tree whole.
 COPY --from=mcp /app /opt/mcp
