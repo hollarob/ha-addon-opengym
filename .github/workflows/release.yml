@@ -39,7 +39,6 @@ jobs:
       - name: Commit and tag
         if: steps.bump.outputs.version
         run: |
-          rm -rf data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "openGym ${{ steps.bump.outputs.version }}"
