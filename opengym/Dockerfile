@@ -1,7 +1,7 @@
 # Wraps openGym's published images (api, web, mcp) plus Tailscale in one Home Assistant add-on.
 # No openGym code or exercise media is copied into this repository: Home Assistant pulls the
 # upstream images on the device and this file only rearranges them.
-ARG OPENGYM_VERSION=1.4.5
+ARG OPENGYM_VERSION=1.4.6
 
 # Render upstream's own nginx config inside the web image, where its CSP (with the per-release
 # script hash) is in the environment. One change: listen on loopback only, because the two

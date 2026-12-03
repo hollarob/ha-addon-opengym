@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.6
+
+- openGym 1.4.6: https://github.com/DuarteSantos8/openGym/releases/tag/v1.4.6
+
 ## 1.4.5.2
 
 - A Home Assistant notification shows openGym's address, the MCP address, and the Tailscale steps still to do.
