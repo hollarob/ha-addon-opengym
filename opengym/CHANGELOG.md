@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.6.1
+
+- Tailscale 1.106.4 (security update), now from Tailscale's own static build instead of Alpine's older package.
+
 ## 1.4.6
 
 - openGym 1.4.6: https://github.com/DuarteSantos8/openGym/releases/tag/v1.4.6
