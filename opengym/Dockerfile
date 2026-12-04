@@ -21,8 +21,15 @@ FROM ghcr.io/duartesantos8/opengym-mcp:${OPENGYM_VERSION} AS mcp
 
 FROM ghcr.io/duartesantos8/opengym-api:${OPENGYM_VERSION}
 ARG BUILD_VERSION=dev
+ARG BUILD_ARCH=amd64
+# Tailscale's own static build: Alpine's package lags behind Tailscale's security releases.
+ARG TAILSCALE_VERSION=1.106.4
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="addon" io.hass.arch="aarch64|amd64"
-RUN apk add --no-cache nginx jq tailscale tar curl \
+RUN apk add --no-cache nginx jq tar curl \
+ && case "$BUILD_ARCH" in aarch64) a=arm64;; *) a=amd64;; esac \
+ && curl -fsSL "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${a}.tgz" | tar xz -C /tmp \
+ && mv /tmp/tailscale_*/tailscale /tmp/tailscale_*/tailscaled /usr/local/bin/ && rm -rf /tmp/tailscale_* \
+ && tailscale version \
  && ln -sf /dev/null /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log
 COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
 # The MCP server imports ../frontend and ../api by relative path, so keep its /app tree whole.
