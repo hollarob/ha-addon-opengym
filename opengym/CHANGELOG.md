@@ -2,11 +2,7 @@
 
 ## 1.4.6.1
 
-<<<<<<< Updated upstream
-- New option **More services on Funnel** (`extra_funnels`): publish other web apps, such as another add-on, on the same Tailscale address at port 8443 or 10000.
-=======
 - Tailscale 1.106.4 (security update), now from Tailscale's own static build instead of Alpine's older package.
->>>>>>> Stashed changes
 
 ## 1.4.6
 

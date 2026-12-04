@@ -32,7 +32,6 @@ options:
   allow_signup_from_internet: false
   session_days: 90
   monthly_backups_keep: 2
-  extra_funnels: []
 schema:
   tailscale_auth_key: password?
   tailscale_hostname: match(^[a-z0-9][a-z0-9-]{0,62}$)
@@ -43,6 +42,3 @@ schema:
   session_days: int(1,3650)
   monthly_backups_keep: int(0,24)
   default_lang: str?
-  extra_funnels:
-    - port: list(8443|10000)
-      target: url

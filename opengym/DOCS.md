@@ -51,21 +51,6 @@ With **MCP server** on, openGym's tools are at `https://<name>.<tailnet>.ts.net/
 
 Tokens only see the categories you tick and can be revoked one by one.
 
-## Other services on the same address
-
-Funnel offers three public ports: openGym uses 443, and **More services on Funnel** can publish
-other web apps on 8443 and 10000 through the same Tailscale machine. For another add-on, use its
-hostname and internal port, for example:
-
-```yaml
-extra_funnels:
-  - port: 8443
-    target: http://2c57906a-donetick:2021
-```
-
-That app is then at `https://gym.tail1234.ts.net:8443`, on the internet while Funnel is on, so it
-must have its own login (and sign-ups turned off).
-
 ## Backups
 
 - **Home Assistant backups** include openGym's data (it lives in the add-on's own folder), so
