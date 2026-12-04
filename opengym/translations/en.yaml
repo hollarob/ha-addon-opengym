@@ -26,3 +26,6 @@ configuration:
   default_lang:
     name: Default language
     description: Optional, e.g. de or en.
+  extra_funnels:
+    name: More services on Funnel
+    description: Optional. Publish other web apps through this add-on's Tailscale machine on Funnel's other ports, e.g. port 8443 with target http://2c57906a-donetick:2021. They become https://<name>.<tailnet>.ts.net:<port> and are public while Funnel is on, so they need their own login.

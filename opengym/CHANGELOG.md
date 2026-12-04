@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.6.1
+
+- New option **More services on Funnel** (`extra_funnels`): publish other web apps, such as another add-on, on the same Tailscale address at port 8443 or 10000.
+
 ## 1.4.6
 
 - openGym 1.4.6: https://github.com/DuarteSantos8/openGym/releases/tag/v1.4.6

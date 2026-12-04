@@ -79,14 +79,30 @@ notify_tailnet_only() {
 
 # Funnel publishes openGym on the internet; without the tailnet's permission it falls back to
 # tailnet-only Serve, and try_funnel is retried every few minutes until it is allowed.
+# Other services (extra_funnels) share this machine on Funnel's other ports, 8443 and 10000.
+extra_funnels() { jq -r '.extra_funnels // [] | .[] | "\(.port) \(.target)"' /data/options.json; }
+# $1: funnel or serve.
+publish_extras() {
+  extra_funnels | while read -r port target; do
+    if timeout 20 $TS "$1" --bg --https="$port" "$target" >/dev/null 2>&1; then
+      log "$1 on: $TS_ORIGIN:$port -> $target"
+    else
+      log "could not $1 $target on port $port"
+    fi
+  done
+}
+EXTRAS_DONE=
 FUNNEL_OK=0
 try_funnel() {
   if out="$(timeout 20 $TS funnel --bg http://127.0.0.1:8088 2>&1)"; then
     echo "$out" | prefix '[funnel]'
     FUNNEL_OK=1; log "Funnel on: $TS_ORIGIN is reachable from the internet."; notify_online
+    publish_extras funnel
   else
     echo "$out" | prefix '[funnel]'
     $TS serve --bg http://127.0.0.1:8088 >/dev/null 2>&1 || true
+    [ -n "$EXTRAS_DONE" ] || publish_extras serve
+    EXTRAS_DONE=1
     return 1
   fi
 }
@@ -103,6 +119,7 @@ if [ "$state" = Running ] && [ -n "$(ts_name)" ]; then
     fi
   else
     $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
+    publish_extras serve
     log "Funnel off: $TS_ORIGIN works inside your tailnet only."
     notify_tailnet_only
   fi
