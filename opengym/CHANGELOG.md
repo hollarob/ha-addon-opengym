@@ -3,6 +3,7 @@
 ## 1.4.6.1
 
 - Tailscale 1.106.4 (security update), now from Tailscale's own static build instead of Alpine's older package.
+- Tailscale now keeps itself up to date: at every start and once a day the add-on installs Tailscale's latest stable build (checked against its SHA-256) and restarts only Tailscale. The login and Funnel address stay.
 
 ## 1.4.6
 

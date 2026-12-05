@@ -14,7 +14,7 @@ jobs:
       - name: Front proxy tests
         run: node .github/front.test.js
       - name: Shell syntax
-        run: sh -n opengym/rootfs/opt/addon/run.sh && sh -n opengym/rootfs/opt/addon/backup.sh
+        run: sh -n opengym/rootfs/opt/addon/run.sh && sh -n opengym/rootfs/opt/addon/backup.sh && sh -n opengym/rootfs/opt/addon/ts-update.sh
       # The Dockerfile asserts on upstream's nginx template and runs `nginx -t`, so an openGym
       # release this wrapper no longer fits fails here instead of on someone's Home Assistant.
       - name: Build, start, answer

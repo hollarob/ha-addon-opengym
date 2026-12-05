@@ -36,7 +36,7 @@ COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
 COPY --from=mcp /app /opt/mcp
 COPY --from=web /opengym.conf /etc/nginx/http.d/default.conf
 COPY rootfs/ /
-RUN chmod +x /opt/addon/run.sh /opt/addon/backup.sh \
+RUN chmod +x /opt/addon/run.sh /opt/addon/backup.sh /opt/addon/ts-update.sh \
  && node --check /opt/addon/front.js \
  && nginx -t
 ENV DATA_DIR=/data/opengym PORT=3000 TRUST_PROXY=1 RP_NAME=openGym
