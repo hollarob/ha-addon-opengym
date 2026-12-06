@@ -9,14 +9,21 @@ prefix() { while IFS= read -r line; do echo "$1 $line"; done; }
 mkdir -p /data/opengym /data/tailscale /run/tailscale
 TS="tailscale --socket=/run/tailscale/tailscaled.sock"
 pids=
-trap 'kill $pids 2>/dev/null; exit 0' TERM INT
+trap 'kill $pids 2>/dev/null; pkill -x tailscaled 2>/dev/null; exit 0' TERM INT
 
 # ---------- Tailscale: its own tailnet machine, so Funnel publishes openGym and nothing else ----
 HOSTNAME_TS="$(opt tailscale_hostname)"
 AUTHKEY="$(opt tailscale_auth_key)"
-tailscaled --tun=userspace-networking --statedir=/data/tailscale \
-  --socket=/run/tailscale/tailscaled.sock 2>&1 | prefix '[tailscaled]' &
-pids="$pids $!"
+# Tailscale updates itself (ts-update.sh): at every start and once a day, into /data/tailscale-bin.
+export PATH="/data/tailscale-bin:$PATH"
+timeout 360 /opt/addon/ts-update.sh || true
+# Watched by the main loop, not in $pids: it is restarted after an update or if it stops.
+start_tailscaled() {
+  tailscaled --tun=userspace-networking --statedir=/data/tailscale \
+    --socket=/run/tailscale/tailscaled.sock 2>&1 | prefix '[tailscaled]' &
+}
+start_tailscaled
+log "Tailscale $(tailscale version | head -n1)"
 sleep 2
 ( $TS up --hostname="$HOSTNAME_TS" --accept-dns=false ${AUTHKEY:+--auth-key="$AUTHKEY"} 2>&1 \
     | prefix '[tailscale]' ) &
@@ -143,6 +150,13 @@ n=0
 while :; do
   for p in $pids; do kill -0 "$p" 2>/dev/null || break 2; done
   if [ $((n % 720)) -eq 0 ]; then /opt/addon/backup.sh "$KEEP" || log "monthly backup failed"; fi
+  if ! pgrep -x tailscaled >/dev/null; then log "tailscaled stopped; starting it again"; start_tailscaled; fi
+  # Once a day: a newer Tailscale is installed and tailscaled restarted on it (its login and the
+  # Funnel/Serve settings live in /data/tailscale, so the address is back within seconds).
+  if [ $((n % 17280)) -eq 8640 ] && timeout 360 /opt/addon/ts-update.sh; then
+    pkill -x tailscaled || true; sleep 2; start_tailscaled
+    log "Tailscale $(tailscale version | head -n1)"
+  fi
   # Tailscale came up after openGym started on a fallback origin: restart onto the real one.
   if [ -z "$TS_ORIGIN" ] && [ $((n % 12)) -eq 6 ] && [ "$(ts_state)" = Running ]; then
     log "Tailscale is connected now; restarting to use its address."; break
@@ -155,4 +169,5 @@ while :; do
   sleep 5 & wait $!
 done
 kill $pids 2>/dev/null || true
+pkill -x tailscaled 2>/dev/null || true
 exit 1

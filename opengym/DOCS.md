@@ -68,6 +68,10 @@ version, builds and starts it, and only then publishes it. Turn on **Auto update
 add-on page and Home Assistant installs it by itself. Home Assistant builds the add-on on your
 device, which takes a few minutes per update.
 
+Tailscale updates itself, independent of openGym: at every start and once a day the add-on
+checks Tailscale's latest stable release, installs it into its data folder after checking its
+SHA-256, and restarts only Tailscale. The login and the Funnel address stay the same.
+
 ## Notes
 
 - Behind Tailscale, openGym sees every visitor as the same local address, so its per-address
