@@ -16,6 +16,7 @@ internet. It does not use or change the Tailscale add-on you may already have.
 
 The add-on keeps a Home Assistant **notification** up to date with what is left to do: the
 Tailscale login link, the Funnel permission, and finally openGym's address and MCP address.
+The address is announced once, not again after updates or restarts; the **Log** tab always shows it.
 The steps below are the same, in full.
 
 1. In the Tailscale admin console, once per tailnet:
