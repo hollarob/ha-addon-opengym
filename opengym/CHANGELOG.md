@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.7.1
+
+- No more "openGym is online" notification after every update, restart and nightly backup: the address is announced once, and again only if it changes. Tailscale steps that need you still show up, and clear themselves once done.
+
 ## 1.4.7
 
 - openGym 1.4.7: https://github.com/DuarteSantos8/openGym/releases/tag/v1.4.7

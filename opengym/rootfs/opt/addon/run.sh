@@ -43,21 +43,36 @@ while [ $i -lt 60 ]; do
   i=$((i + 1)); sleep 1
 done
 
-# ---------- Home Assistant notification: the address and what to do in Tailscale -------------
+# ---------- Home Assistant notification: what to do in Tailscale, then the address once --------
 # One notification (same id), replaced as the state changes. Needs homeassistant_api in config.
+ha_notification() { # create|dismiss, JSON on stdin
+  curl -fsS -m 10 -X POST -H "Authorization: Bearer $SUPERVISOR_TOKEN" \
+    -H "Content-Type: application/json" -d @- \
+    "http://supervisor/core/api/services/persistent_notification/$1" >/dev/null 2>&1
+}
 notify() {
   [ -n "${SUPERVISOR_TOKEN:-}" ] || return 0
   jq -n --arg t "$1" --arg m "$2" '{notification_id: "opengym_addon", title: $t, message: $m}' \
-    | curl -fsS -m 10 -X POST -H "Authorization: Bearer $SUPERVISOR_TOKEN" \
-        -H "Content-Type: application/json" -d @- \
-        http://supervisor/core/api/services/persistent_notification/create >/dev/null 2>&1 \
-    || log "could not post the Home Assistant notification"
+    | ha_notification create \
+    || { log "could not post the Home Assistant notification"; return 1; }
 }
+# The address is news only once: restarts, updates and nightly backups on an address already
+# announced post nothing, and clear a setup step that is done by now.
+announce() { # title, message
+  if [ "$(cat /data/announced 2>/dev/null)" = "$TS_ORIGIN" ]; then
+    [ -z "${SUPERVISOR_TOKEN:-}" ] || echo '{"notification_id": "opengym_addon"}' \
+      | ha_notification dismiss || log "could not clear the Home Assistant notification"
+  elif notify "$1" "$2"; then
+    echo "$TS_ORIGIN" > /data/announced
+  fi
+}
+# Installs from before /data/announced existed were already told their address.
+[ -f /data/announced ] || cat /data/origin > /data/announced 2>/dev/null || true
 notify_login() {
   notify "openGym: connect it to Tailscale" "openGym runs, and you can use it from the sidebar. For its own public address (phone app, passkeys, Claude via MCP), this add-on joins your Tailscale network as the machine **$HOSTNAME_TS**:
 
 1. Open **[this login link]($1)** and approve the machine.
-2. The add-on restarts by itself within a minute and then tells you its address here.
+2. The add-on restarts by itself within a minute and then shows its address here, or clears this message if you already know it.
 
 Prefer not to click? Put a Tailscale auth key into the add-on's configuration instead."
 }
@@ -68,10 +83,10 @@ notify_funnel_setup() {
 2. **Access controls**: allow Funnel (the policy editor's Funnel toggle, or add \`\"nodeAttrs\": [{\"target\": [\"autogroup:member\"], \"attr\": [\"funnel\"]}]\`).
 3. **Machines** → **$HOSTNAME_TS** → ⋯ → **Disable key expiry**, so it never drops off.
 
-The add-on checks again every few minutes and updates this notification when Funnel is on."
+The add-on checks again every few minutes and replaces or clears this notification when Funnel is on."
 }
 notify_online() {
-  notify "openGym is online" "**Address:** $TS_ORIGIN (open it in a browser or the openGym phone app; add a passkey there under Settings → Account)
+  announce "openGym is online" "**Address:** $TS_ORIGIN (open it in a browser or the openGym phone app; add a passkey there under Settings → Account)
 **MCP for AI assistants:** $TS_ORIGIN/mcp
 
 - **Claude** (web, desktop, mobile): Settings → Connectors → Add custom connector, paste the MCP address, leave OAuth empty, Connect, approve in openGym.
@@ -80,7 +95,7 @@ notify_online() {
 Tip: in the [Tailscale admin console](https://login.tailscale.com/admin/machines), disable key expiry for **$HOSTNAME_TS**. New profiles can only be created in the Home Assistant sidebar."
 }
 notify_tailnet_only() {
-  notify "openGym is in your tailnet" "**Address:** $TS_ORIGIN (only on devices with Tailscale; Funnel is off in the add-on's configuration).
+  announce "openGym is in your tailnet" "**Address:** $TS_ORIGIN (only on devices with Tailscale; Funnel is off in the add-on's configuration).
 **MCP:** $TS_ORIGIN/mcp (Claude Code and other clients on your tailnet; Claude's web connector needs Funnel)."
 }
 
@@ -106,7 +121,7 @@ if [ "$state" = Running ] && [ -n "$(ts_name)" ]; then
   if [ "$(opt funnel)" = true ]; then
     if ! try_funnel; then
       log "Funnel is not allowed for this machine yet. See the Home Assistant notification for the Tailscale steps."
-      notify_funnel_setup
+      notify_funnel_setup || true
     fi
   else
     $TS serve --bg http://127.0.0.1:8088 2>&1 | prefix '[serve]' || true
@@ -115,7 +130,7 @@ if [ "$state" = Running ] && [ -n "$(ts_name)" ]; then
   fi
 else
   log "Tailscale is not connected yet (state: ${state:-unknown}). The sidebar works; the Funnel address does not."
-  [ -z "${url:-}" ] || notify_login "$url"
+  [ -z "${url:-}" ] || notify_login "$url" || true
 fi
 
 # ---------- openGym's settings ------------------------------------------------------------------
